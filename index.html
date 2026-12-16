@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contraintes pour formations hybrides</title>
+<meta name="claude:search" content="Jeu de cartes de contraintes pour concevoir une formation hybride, destiné à un atelier de formateurs. On y relit, modifie, supprime ou ajoute des cartes classées en douze catégories, on organise le tirage au sort ou le choix des cartes par équipe, puis on affiche les planches A4 recto verso à imprimer et la règle du jeu avec le déroulé de l'atelier. Mise en page sobre, blanc, bleu clair et rouge clair. Autres noms : cartes à tirer, jeu de contraintes, scénario pédagogique sous contraintes.">
+<style>
+:root{ /* plan : barre de menus en haut, catégories en menus déroulants à gauche, cartes au format réel au centre */
+  --ink:#000; --paper:#fff; --fond:#f3f5f8; --trait:#c5cbd4; --bleu:#dbe8f6; --rouge:#f8dbd9; --gris:#5a6270;
+  --font:Arial,"Liberation Sans",Helvetica,sans-serif; color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fond);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #1d4f91;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-view="cartes">
+
+<style>
+.top{background:var(--paper);border-bottom:1px solid var(--trait);padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
+.top h1{font-size:18px;margin:0;line-height:1.2}
+.top p{margin:0;font-size:13px;color:var(--gris)}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.nav button,.btn{border:1px solid var(--trait);background:var(--paper);padding:7px 12px;border-radius:6px;cursor:pointer}
+.nav button[aria-current="page"]{background:var(--bleu);border-color:#000;font-weight:700}
+.btn:hover,.nav button:hover{border-color:#000}
+.btn.fort{background:#000;color:#fff;border-color:#000}
+</style>
+<header class="top">
+  <div>
+    <h1>Contraintes pour formations hybrides</h1>
+    <p>Jeu de cartes pour l’atelier des formateurs territoriaux M@gistère</p>
+  </div>
+  <nav class="nav" aria-label="Vues">
+    <button type="button" data-view="cartes">Cartes</button>
+    <button type="button" data-view="tirage">Tirage</button>
+    <button type="button" data-view="planches">Planches à imprimer</button>
+    <button type="button" data-view="regles">Règle et scénario</button>
+    <button type="button" class="btn fort" id="imprimer">Imprimer</button>
+  </nav>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:270px minmax(0,1fr);align-items:start}
+.side{background:var(--paper);border-right:1px solid var(--trait);padding:14px;display:flex;flex-direction:column;gap:10px;min-height:calc(100vh - 64px)}
+.side details{border:1px solid var(--trait);border-radius:6px}
+.side summary{cursor:pointer;padding:8px 10px;font-weight:700;font-size:14px}
+.side summary small{display:block;font-weight:400;color:var(--gris);font-size:12px}
+.fam-cadre>summary{background:var(--bleu)} .fam-defi>summary{background:var(--rouge)}
+.cats{display:flex;flex-direction:column;padding:4px}
+.cats button{display:flex;justify-content:space-between;gap:8px;text-align:left;border:0;background:none;padding:6px 8px;border-radius:4px;cursor:pointer;font-size:14px}
+.cats button:hover{background:var(--fond)}
+.cats button[aria-current="true"]{background:#000;color:#fff}
+.cats .nb{font-variant-numeric:tabular-nums;opacity:.75}
+.opt{padding:8px 10px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.opt label{display:flex;gap:6px;align-items:center}
+.opt textarea{width:100%;height:70px;font-size:11px;font-family:ui-monospace,Menlo,monospace}
+main{padding:20px;min-width:0}
+.view{display:none} body[data-view="cartes"] #v-cartes,body[data-view="tirage"] #v-tirage,body[data-view="planches"] #v-planches,body[data-view="regles"] #v-regles{display:block}
+.note{font-size:13px;color:var(--gris);margin:0 0 14px;max-width:70ch}
+@media (max-width:820px){.app{grid-template-columns:1fr}.side{min-height:0;border-right:0;border-bottom:1px solid var(--trait)}}
+</style>
+<div class="app">
+  <aside class="side" aria-label="Catégories et options">
+    <div id="menu"></div>
+    <details>
+      <summary>Options d’impression</summary>
+      <div class="opt">
+        <label><input type="checkbox" id="opt-vierge"> Une carte vierge par catégorie</label>
+        <label for="opt-format">Format des planches</label>
+        <select id="opt-format">
+          <option value="a4">A4 · cartes 63 × 88 mm</option>
+          <option value="a3">A3 · grandes cartes 89 × 124 mm</option>
+        </select>
+      </div>
+    </details>
+    <details>
+      <summary>Sauvegarde</summary>
+      <div class="opt">
+        <span>Vos modifications restent dans ce navigateur. Pour les transmettre, copiez le texte ci-dessous et collez-le sur un autre poste.</span>
+        <label for="sauv">Texte de sauvegarde</label>
+        <textarea id="sauv" spellcheck="false"></textarea>
+        <button type="button" class="btn" id="copier">Copier la sauvegarde</button>
+        <button type="button" class="btn" id="charger">Charger le texte collé</button>
+        <button type="button" class="btn" id="raz">Revenir au jeu d’origine</button>
+        <span id="msg" role="status"></span>
+      </div>
+    </details>
+  </aside>
+
+  <main>
+<style>
+/* la carte, au format réel : 63 × 88 mm */
+.card{position:relative;width:63mm;height:88mm;background:#fff;color:#000;padding:4.5mm;display:flex;flex-direction:column;gap:2.4mm;outline:.15mm solid #8a9099;overflow:hidden;font-family:var(--font);flex:none}
+.c-head{display:flex;justify-content:space-between;align-items:center;gap:2mm;padding:1.5mm 2.2mm;border-radius:1.5mm;font-size:7pt;font-weight:700;text-transform:uppercase;letter-spacing:.03em;line-height:1.15;min-height:9mm}
+.f-cadre .c-head{background:var(--bleu)} .f-defi .c-head{background:var(--rouge)} .f-appui .c-head{border:.3mm solid #000}
+.c-num{font-size:12pt;letter-spacing:0}
+.c-t{font-size:13pt;line-height:1.15;font-weight:700;margin:1.2mm 0 0;text-wrap:balance}
+.c-d{font-size:10pt;line-height:1.32;margin:0}
+.c-foot{margin-top:auto;display:flex;justify-content:space-between;font-size:6pt;letter-spacing:.05em;text-transform:uppercase}
+.c-v{font-size:10pt;font-style:italic;margin:1.2mm 0 0}
+.lines{display:flex;flex-direction:column;gap:7.2mm;margin-top:6mm}
+.lines i{display:block;border-bottom:.2mm solid #000}
+.back{padding:0;outline:none}
+.back.f-cadre{background:var(--bleu)} .back.f-defi{background:var(--rouge)}
+.b-in{position:absolute;inset:6mm;border:.35mm solid #000;border-radius:2.5mm;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3mm;text-align:center;padding:4mm}
+.b-num{font-size:40pt;font-weight:700;line-height:1}
+.b-cat{font-size:10.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.03em;line-height:1.2;text-wrap:balance}
+.b-fam{font-size:7.5pt;padding:1mm 2.5mm;border-radius:1mm}
+.f-cadre .b-fam{background:var(--bleu)} .f-defi .b-fam{background:var(--rouge)} .f-appui .b-fam{border:.25mm solid #000}
+.b-jeu{position:absolute;bottom:3mm;left:0;right:0;font-size:5.6pt;letter-spacing:.06em;text-transform:uppercase}
+</style>
+
+    <section class="view" id="v-cartes">
+<style>
+.bilan{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;margin:0 0 16px;padding:10px 14px;background:var(--paper);border:1px solid var(--trait);border-radius:6px}
+.bilan b{font-variant-numeric:tabular-nums}
+.cat-tete{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:0 0 4px}
+.cat-tete h2{font-size:22px;margin:0;line-height:1.2}
+.puce{font-size:12px;padding:2px 8px;border-radius:4px;border:1px solid #000}
+.puce.cadre{background:var(--bleu)} .puce.defi{background:var(--rouge)}
+.paquet{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
+.card [contenteditable]:hover{background:#f3f5f8}
+.card [contenteditable]:focus{background:#fffbe6;outline:1px dashed #000;outline-offset:1px}
+.del{position:absolute;left:50%;margin-left:-11px;bottom:2.6mm;width:22px;height:22px;border-radius:50%;border:1px solid var(--trait);background:#fff;cursor:pointer;line-height:1;font-size:15px;padding:0}
+.del:hover{border-color:#000;background:var(--rouge)}
+.plus{width:63mm;height:88mm;border:1.5px dashed #000;background:none;border-radius:4px;cursor:pointer;font-size:15px}
+.plus:hover{background:var(--paper)}
+.annul{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px;padding:8px 12px;background:var(--rouge);border:1px solid #000;border-radius:6px;font-size:14px}
+</style>
+      <div class="bilan" id="bilan"></div>
+      <div id="editeur"></div>
+    </section>
+
+    <section class="view" id="v-tirage">
+<style>
+.tir-bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 12px;padding:10px 14px;background:var(--paper);border:1px solid var(--trait);border-radius:6px}
+.tir-bar select{padding:6px 8px;border:1px solid var(--trait);border-radius:6px;background:#fff}
+.tir-eq{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.tir-eq button{border:1px solid var(--trait);background:var(--paper);padding:7px 12px;border-radius:6px;cursor:pointer}
+.tir-eq button[aria-selected="true"]{background:#000;color:#fff;border-color:#000;font-weight:700}
+.tir-eq .nb{font-variant-numeric:tabular-nums;opacity:.75;font-weight:400;margin-left:4px}
+.tir-fam{margin:0 0 24px}
+.tir-tete{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;border:1px solid #000;border-radius:6px;background:var(--paper);font-size:14px}
+.tir-fam.cadre .tir-tete{background:var(--bleu)} .tir-fam.defi .tir-tete{background:var(--rouge)}
+.tir-tete h2{font-size:17px;margin:0;line-height:1.2}
+.seg{display:inline-flex;border:1px solid #000;border-radius:6px;overflow:hidden;margin-left:auto}
+.seg button{border:0;background:#fff;padding:6px 10px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#000;color:#fff}
+.main{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
+.slot{width:63mm;display:flex;flex-direction:column;gap:6px}
+.slot select,.slot .btn{width:100%;font-size:13px;padding:6px 8px;border:1px solid var(--trait);border-radius:6px;background:#fff}
+.vide{width:63mm;height:88mm;border:1.5px dashed #000;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:6mm;font-size:14px}
+.vide span{color:var(--gris);font-size:13px}
+</style>
+      <div class="tir-bar">
+        <label for="tir-n">Nombre d’équipes</label>
+        <select id="tir-n"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+        <button type="button" class="btn fort" id="tir-tout">Tirer au sort pour toutes les équipes</button>
+        <button type="button" class="btn" id="tir-vide">Tout effacer</button>
+      </div>
+      <p class="note">Pour chaque famille, choisissez entre le tirage au sort et le choix par l’équipe. Le tirage distribue des cartes différentes à chaque équipe tant que le paquet le permet. L’aléa reste caché jusqu’à ce que le meneur le révèle.</p>
+      <div class="tir-eq" id="tir-eq" role="tablist" aria-label="Équipes"></div>
+      <div id="tir-main"></div>
+    </section>
+
+    <section class="view" id="v-planches">
+<style>
+.sheet-wrap{background:var(--paper);border:1px solid var(--trait);padding:10mm 0 12mm;margin:0 0 18px;overflow-x:auto}
+.sheet-wrap>h3{font-size:13px;font-weight:400;color:var(--gris);margin:0 0 6mm;text-align:center}
+.sheet{display:grid;grid-template-columns:repeat(3,63mm);grid-auto-rows:88mm;width:189mm;margin:0 auto}
+</style>
+      <p class="note" id="note-impr"></p>
+      <div id="planches"></div>
+    </section>
+
+    <section class="view" id="v-regles">
+<style>
+.doc{max-width:190mm}
+.doc-page{background:var(--paper);border:1px solid var(--trait);padding:10mm;margin:0 0 18px;font-size:10pt;line-height:1.38}
+.doc-page h2{font-size:17pt;margin:0 0 1mm;line-height:1.15}
+.doc-page .sous{margin:0 0 4mm;font-size:10pt}
+.doc-page h3{font-size:11pt;margin:4.5mm 0 1.5mm}
+.doc-page p{margin:0 0 2mm}
+.doc-page ol,.doc-page ul{margin:0 0 2mm;padding-left:5.5mm}
+.doc-page li{margin:0 0 1mm}
+.doc-page table{border-collapse:collapse;width:100%;margin:0 0 2mm}
+.doc-page th,.doc-page td{border:.25mm solid #000;padding:1.4mm 2mm;text-align:left;vertical-align:top}
+.doc-page th{font-size:9pt}
+.t-cadre{background:var(--bleu)} .t-defi{background:var(--rouge)}
+.doc-page td.d{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.frise td{height:8mm}
+</style>
+      <div class="doc">
+        <article class="doc-page">
+          <h2>Contraintes pour formations hybrides</h2>
+          <p class="sous">Règle du jeu, à poser sur la table de chaque équipe</p>
+
+          <h3>Le but</h3>
+          <p>En équipe de trois ou quatre, vous construisez le scénario d’une formation hybride. Vous ne choisissez pas la situation : vous la tirez au sort. Votre scénario doit répondre à chacune des cartes tirées.</p>
+
+          <h3>Le tirage : 11 cartes par équipe</h3>
+          <table>
+            <tr><th style="width:30%">Famille</th><th>Paquets</th><th style="width:31%">Ce que disent ces cartes</th></tr>
+            <tr><td class="t-cadre"><b>Le cadre</b><br>versos bleus<br>1 carte par paquet, soit 6</td><td>1 Effectif et public · 2 Équipement et connexion · 3 Compétences numériques · 4 Temps et moyens du formateur · 5 Territoire et calendrier · 6 Commande institutionnelle</td><td>La situation de départ. Elle s’impose à vous.</td></tr>
+            <tr><td class="t-defi"><b>Les défis</b><br>versos rouges<br>2 cartes</td><td>7 Obstacles à l’hybridation · 8 Engagement des personnels<br>Le paquet 9 Aléas reste chez le meneur.</td><td>Ce que le scénario doit surmonter.</td></tr>
+            <tr><td><b>Les appuis et la visée</b><br>versos blancs<br>3 cartes</td><td>10 Leviers de l’hybridation · 11 Communauté à fédérer · 12 Traces et évaluation</td><td>Ce qui vous aide et ce que la formation doit atteindre.</td></tr>
+          </table>
+
+          <h3>Tirage au sort ou choix : trois formules</h3>
+          <p>Le meneur annonce la formule avant de commencer. Elle se joue avec les paquets imprimés ou à l’écran, dans la vue Tirage.</p>
+          <ul>
+            <li><b>Tout au sort.</b> L’équipe tire une carte par paquet, face cachée. C’est la formule de base.</li>
+            <li><b>Cadre choisi, défis tirés.</b> L’équipe étale les paquets bleus et choisit le cadre le plus proche de son terrain. Les cartes rouges restent tirées au sort : on ne choisit pas ses difficultés.</li>
+            <li><b>Tout au choix.</b> L’équipe choisit toutes ses cartes pour reconstituer une formation qu’elle doit vraiment conduire.</li>
+          </ul>
+
+          <h3>Les six règles</h3>
+          <ol>
+            <li><b>Toutes les cartes comptent.</b> Aucune ne peut être ignorée.</li>
+            <li><b>Un seul échange.</b> Une fois dans la partie, l’équipe peut remettre une carte sous son paquet et en tirer ou en choisir une autre.</li>
+            <li><b>Le levier se joue.</b> La carte Leviers est votre seul cadeau : le scénario doit s’en servir.</li>
+            <li><b>Chaque carte se pose sur la frise,</b> à l’endroit précis où le scénario y répond. Une carte qui reste en main est une contrainte oubliée.</li>
+            <li><b>L’aléa arrive en cours de route.</b> Le meneur vous remet une carte Aléas. Vous avez cinq minutes pour adapter le scénario, sans tout recommencer.</li>
+            <li><b>La carte vierge.</b> L’équipe qui la tire écrit une contrainte qu’elle a réellement vécue, puis la joue comme les autres.</li>
+          </ol>
+
+          <h3>La frise à remplir</h3>
+          <p>Sur une affiche A3, tracez ce tableau. Chaque colonne est un temps de la formation. Dans chaque case utilisée, notez l’objectif, ce que font les stagiaires, l’outil et la durée.</p>
+          <table class="frise">
+            <tr><th style="width:26%"></th><th>Temps 1</th><th>Temps 2</th><th>Temps 3</th><th>Temps 4</th><th>Après la formation</th></tr>
+            <tr><th>À distance, chacun à son rythme</th><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th>À distance, tous en même temps</th><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th>En présentiel</th><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th>Accompagnement par le formateur</th><td></td><td></td><td></td><td></td><td></td></tr>
+          </table>
+
+        </article>
+
+        <article class="doc-page">
+          <h2>Scénario de l’atelier</h2>
+          <p class="sous">Fiche du meneur · 75 minutes · équipes de trois ou quatre formateurs</p>
+
+          <h3>Ce que l’atelier fait travailler</h3>
+          <p>Concevoir une formation hybride en partant des contraintes réelles du terrain et non du contenu. Répartir ce qui se fait à distance et ce qui se fait en présentiel. Prévoir l’accompagnement et la vie du groupe entre les temps.</p>
+
+          <h3>Le matériel</h3>
+          <p>Le jeu imprimé et découpé, trié en douze paquets, verso visible. Une règle du jeu, une affiche A3 et des feutres par équipe. Un minuteur visible de tous. Des cartes vierges en réserve.</p>
+
+          <h3>Le déroulé</h3>
+          <table>
+            <tr><th>Durée</th><th style="width:15%">Étape</th><th>Ce que font les formateurs</th><th style="width:32%">Ce que fait le meneur</th></tr>
+            <tr><td class="d">5 min</td><td>Lancement</td><td>Ils découvrent les trois familles de cartes et la frise.</td><td>Il donne le but, lit les six règles, forme les équipes.</td></tr>
+            <tr><td class="d">5 min</td><td>Tirage</td><td>Chaque équipe tire ou choisit ses 11 cartes, selon la formule annoncée, et les lit à voix haute. Elle décide si elle utilise son échange.</td><td>Il annonce la formule : tout au sort, cadre choisi et défis tirés, ou tout au choix. Il garde le paquet Aléas.</td></tr>
+            <tr><td class="d">20 min</td><td>Conception</td><td>L’équipe trace la frise et place les temps de la formation. Elle commence par les cartes bleues, puis traite les rouges.</td><td>Il circule et questionne. Il ne propose pas de solution.</td></tr>
+            <tr><td class="d">5 min</td><td>Aléa</td><td>L’équipe reçoit une carte Aléas et adapte son scénario.</td><td>Il distribue une carte Aléas par équipe, face cachée, à la vingtième minute.</td></tr>
+            <tr><td class="d">10 min</td><td>Finition</td><td>L’équipe pose chaque carte sur la frise, là où le scénario y répond. Elle prépare trois minutes de présentation.</td><td>Il annonce le temps restant. Il repère les cartes restées en main.</td></tr>
+            <tr><td class="d">20 min</td><td>Présentations croisées</td><td>Trois minutes par équipe, deux minutes de questions. Les autres équipes jugent carte par carte : tenue, contournée ou oubliée.</td><td>Il tient le temps. Il note au tableau les réponses qui reviennent d’une équipe à l’autre.</td></tr>
+            <tr><td class="d">10 min</td><td>Bilan</td><td>Chacun répond aux trois questions ci-dessous, puis écrit une carte vierge.</td><td>Il ramasse les cartes vierges : elles entrent dans le jeu.</td></tr>
+          </table>
+
+          <h3>Les trois questions du bilan</h3>
+          <ol>
+            <li>Quelle carte a le plus pesé sur votre scénario ?</li>
+            <li>Quelle réponse retrouve-t-on dans plusieurs scénarios ?</li>
+            <li>Que reprenez-vous pour votre prochaine formation ?</li>
+          </ol>
+
+          <h3>Quatre variantes</h3>
+          <ul>
+            <li><b>Même tirage pour tous.</b> Toutes les équipes reçoivent les mêmes cartes. On compare ensuite les scénarios : il n’y a pas une seule bonne réponse.</li>
+            <li><b>Le cadeau empoisonné.</b> Chaque équipe choisit les deux cartes rouges d’une autre équipe.</li>
+            <li><b>Partie courte, 30 minutes.</b> Trois cartes bleues, une rouge et une blanche. Pas d’aléa.</li>
+            <li><b>À distance.</b> Le meneur tire les cartes et les affiche à l’écran. Les équipes travaillent en sous-groupes sur une frise partagée.</li>
+          </ul>
+
+          <h3>Après l’atelier</h3>
+          <p>Les cartes vierges remplies sont relues, puis ajoutées au jeu. Les frises sont photographiées et déposées dans l’espace commun des formateurs.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+</div>
+
+<style id="page-css">@page{size:A4 portrait;margin:12mm 10mm}</style>
+<style>
+@media print{
+  html,body{background:#fff;font-size:10pt}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top,.side,.note,.sheet-wrap>h3{display:none!important}
+  .app{display:block} main{padding:0}
+  .view{display:none!important}
+  body:not([data-view="regles"]) #v-planches{display:block!important}
+  body[data-view="regles"] #v-regles{display:block!important}
+  .sheet-wrap{border:0;padding:1mm 0 0;margin:0;overflow:visible;break-after:page;page-break-after:always}
+  .sheet-wrap:last-child{break-after:auto;page-break-after:auto}
+  body[data-format="a3"] .sheet{zoom:1.414}
+  .doc{max-width:none}
+  .doc-page{font-size:9.2pt;border:0;padding:0;margin:0;break-after:page;page-break-after:always}
+  .doc-page:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+
+<script>
+const FAM={
+  cadre:{nom:"Le cadre",role:"la situation de départ",verso:"versos bleus"},
+  defi:{nom:"Les défis",role:"ce qu’il faut surmonter",verso:"versos rouges"},
+  appui:{nom:"Les appuis et la visée",role:"ce qui aide, ce qu’il faut atteindre",verso:"versos blancs"}
+};
+const DEF=[
+{id:"EFF",n:1,fam:"cadre",nom:"Effectif et public",q:"Qui sont les stagiaires, et combien sont-ils ?",cartes:[
+["6 stagiaires, un seul établissement","Une petite équipe qui se connaît déjà. Tous se croisent chaque jour en salle des professeurs."],
+["12 stagiaires, 4 pays","Trois stagiaires par établissement, dans quatre pays de la zone."],
+["25 stagiaires interdegré","Professeurs des écoles et professeurs du second degré dans le même groupe. Leurs attentes diffèrent."],
+["40 stagiaires, un seul formateur","Un effectif lourd. Aucun co-animateur n’est prévu."],
+["80 inscrits en autoformation","Le parcours est ouvert à toute la zone. Vous ne connaissez aucun des inscrits."],
+["Néo-recrutés de droit local","15 personnels recrutés sur place, sans formation initiale française. Certains enseignent depuis moins de trois mois."],
+["Enseignants et non-enseignants","Vie scolaire, secrétariat, assistants et professeurs suivent la même formation."],
+["Débutants et experts mêlés","De 1 à 25 ans d’ancienneté. Certains connaissent le sujet mieux que vous."]]},
+{id:"EQU",n:2,fam:"cadre",nom:"Équipement et connexion",q:"Avec quoi les stagiaires se connectent-ils en dehors de la formation ?",cartes:[
+["Le téléphone seulement","Hors de l’établissement, la moitié des stagiaires n’a qu’un smartphone pour se connecter."],
+["Un ordinateur pour toute la famille","Un seul poste à la maison. Le soir, les enfants en ont besoin aussi."],
+["Poste professionnel verrouillé","L’ordinateur est fourni par l’établissement. Impossible d’y installer un logiciel ou une extension."],
+["Connexion instable","Les coupures sont fréquentes. La vidéo en direct décroche au bout de quelques minutes."],
+["Services bloqués dans le pays","Plusieurs outils en ligne courants sont inaccessibles depuis le pays d’exercice."],
+["Ni casque ni webcam","Les stagiaires se connectent à plusieurs depuis une salle commune, avec un seul micro."],
+["Salle informatique sur réservation","Dans l’établissement, les ordinateurs ne sont disponibles que sur créneau réservé."],
+["Tout le monde est bien équipé","Ordinateur portable récent et bonne connexion pour tous. Le matériel n’est pas une excuse."]]},
+{id:"NUM",n:3,fam:"cadre",nom:"Compétences numériques",q:"Que savent déjà faire les stagiaires avec les outils numériques ?",cartes:[
+["Première connexion à M@gistère","Personne n’a jamais ouvert la plateforme. Plusieurs comptes ne sont pas encore actifs."],
+["Courriel et traitement de texte","L’usage quotidien s’arrête à la messagerie et au document Word."],
+["Jamais de classe virtuelle","Micro, partage d’écran, sous-groupes : tout est à découvrir."],
+["Jamais de travail à plusieurs en ligne","Ni document partagé ni forum. Chacun a toujours travaillé seul sur son poste."],
+["À l’aise au téléphone, perdus à l’ordinateur","Messageries et applications mobiles sont maîtrisées. La plateforme sur ordinateur déroute."],
+["La peur de mal faire","Plusieurs stagiaires craignent de « tout casser » et n’osent pas cliquer."],
+["Groupe à trois vitesses","Un tiers de débutants, un tiers à l’aise, un tiers d’experts."],
+["Très à l’aise, vite lassés","Le groupe maîtrise les outils. Il décroche si le parcours est trop guidé."]]},
+{id:"TPS",n:4,fam:"cadre",nom:"Temps et moyens du formateur",q:"De quel temps et de quelles ressources disposez-vous pour préparer ?",cartes:[
+["Dix jours avant l’ouverture","La commande arrive tard. Le parcours doit ouvrir dans dix jours."],
+["Quatre heures, pas une de plus","Votre emploi du temps est plein. Vous avez quatre heures en tout pour concevoir."],
+["Trois mois devant vous","Vous avez le temps, mais vous concevez seul."],
+["Un parcours à reprendre","Un collègue a laissé son parcours de l’an dernier. Vous pouvez le dupliquer, mais il a vieilli."],
+["Co-conception à distance","Vous concevez à deux, avec un collègue d’un autre pays que vous n’avez jamais rencontré."],
+["Aucune ressource prête","Ni vidéo ni document. Tout est à produire."],
+["Une heure de suivi par semaine","Une fois le parcours ouvert, vous ne pourrez pas y consacrer plus."],
+["Votre première formation hybride","Vous n’avez encore jamais conçu de parcours à distance."]]},
+{id:"TER",n:5,fam:"cadre",neuf:true,nom:"Territoire et calendrier",q:"Où sont les stagiaires, et quand peuvent-ils se retrouver ?",cartes:[
+["Trois fuseaux horaires","Trois heures d’écart entre les stagiaires. Aucune fin de journée n’est commune."],
+["Semaines décalées","Une partie du groupe travaille du dimanche au jeudi, l’autre du lundi au vendredi."],
+["Deux jours, voyage compris","Les stagiaires arrivent en avion la veille et repartent le second soir. Fatigue et retards sont probables."],
+["Un seul regroupement dans l’année","Le budget ne permet qu’un déplacement."],
+["Aucun présentiel","Le budget des déplacements est supprimé. Tout se fera à distance."],
+["Deux heures de route","Académie étendue, zone rurale. Le regroupement coûte une demi-journée de trajet à chacun."],
+["Période chargée","La formation tombe pendant les conseils de classe et les examens blancs."],
+["Six mois entre le début et la fin","Premier temps en octobre, dernier en avril. Il faut tenir le fil."]]},
+{id:"CMD",n:6,fam:"cadre",neuf:true,nom:"Commande institutionnelle",q:"Qu’exige le commanditaire de la formation ?",cartes:[
+["Format imposé","6 heures à distance et 12 heures en présentiel. Le volume n’est pas négociable."],
+["La théorie avant, la pratique sur place","Tous les apports doivent être vus à distance. Le présentiel est réservé à la mise en pratique."],
+["Hors temps de service","Le distanciel n’est pas pris sur les heures de cours. Les stagiaires travaillent le soir ou le week-end."],
+["Stagiaires non remplacés","Chaque heure de présentiel est une heure de cours perdue. Les chefs d’établissement le font savoir."],
+["Public désigné","Les stagiaires n’ont rien demandé. Leur chef d’établissement les a inscrits."],
+["Attestation exigée","Une attestation sera délivrée. Il faut pouvoir prouver la participation au distanciel."],
+["Des effets en classe","Le commanditaire veut voir les pratiques changer. La satisfaction des stagiaires ne lui suffit pas."],
+["Intitulé fixé, contenu libre","Le thème est une priorité de la zone ou de l’académie. Tout le reste est à construire."]]},
+{id:"OBS",n:7,fam:"defi",nom:"Obstacles à l’hybridation",q:"Qu’est-ce qui freine le travail à distance ?",cartes:[
+["« C’est du travail en plus »","Pour le groupe, le distanciel s’ajoute à la journée. Il ne remplace rien."],
+["Le distanciel n’est pas fait","À la dernière formation, un tiers des stagiaires est arrivé sans avoir ouvert le parcours."],
+["Un mauvais souvenir","Le groupe a déjà suivi un parcours en ligne : des PDF empilés et un quiz. Il n’en attend rien."],
+["Le français, langue seconde","Pour la moitié du groupe, lire de longs textes et écrire sur un forum demande un effort."],
+["Seul dans son établissement","Plusieurs stagiaires sont les seuls de leur discipline. Ils n’ont personne avec qui échanger sur place."],
+["Trop d’outils","Encore une plateforme, encore un mot de passe. Chaque nouvel outil fatigue."],
+["Pas d’endroit calme","Ni bureau ni temps libéré. Le distanciel se fait entre deux cours ou à la maison."],
+["Écrire devant les collègues","Peu de stagiaires osent publier un message ou un travail visible par tous."]]},
+{id:"ENG",n:8,fam:"defi",nom:"Engagement des personnels",q:"Comment les stagiaires s’investissent-ils dans la formation ?",cartes:[
+["Présents, mais muets","En classe virtuelle : caméras éteintes, micros coupés, aucune question."],
+["Un tiers d’abandons","Dans chaque formation longue, un tiers des inscrits disparaît avant la fin."],
+["« Je n’ai pas eu le temps »","Le travail demandé entre deux temps est rarement fait."],
+["Départs en fin d’année","Une partie du groupe change d’établissement en juin. Pourquoi s’investir ?"],
+["Une équipe moteur, une équipe qui subit","Dans un établissement tout le monde suit. Dans l’autre, personne."],
+["Du concret pour lundi","Le groupe ne s’accroche que s’il repart avec quelque chose d’utilisable tout de suite."],
+["Aucune reconnaissance","La formation ne compte ni pour la carrière ni pour le contrat. Seul l’intérêt du contenu peut retenir."],
+["Volontaires et exigeants","Tous ont choisi de venir. Leurs attentes sont élevées et ils le diront."]]},
+{id:"ALE",n:9,fam:"defi",neuf:true,nom:"Aléas",q:"Que se passe-t-il d’imprévu en cours de formation ?",cartes:[
+["La plateforme est en panne","M@gistère est inaccessible pendant 48 heures, la semaine du lancement."],
+["La classe virtuelle ne démarre pas","Le jour prévu, la moitié du groupe ne parvient pas à entrer."],
+["Le présentiel est annulé","Une semaine avant, le regroupement saute : grève, météo, visa ou situation locale."],
+["Cinq nouveaux inscrits","Ils arrivent à mi-parcours et n’ont rien suivi."],
+["Votre co-formateur se retire","Vous finissez seul."],
+["Une journée en moins","Le présentiel est réduit de moitié, sans réduction des objectifs."],
+["Coupure d’électricité","Un établissement entier disparaît pendant le temps en direct."],
+["Personne n’a fait le distanciel","Vous le découvrez en ouvrant le présentiel."]]},
+{id:"LEV",n:10,fam:"appui",nom:"Leviers de l’hybridation",q:"Sur quoi pouvez-vous vous appuyer ?",cartes:[
+["Un référent par établissement","Dans chaque établissement, un collègue volontaire peut relancer et aider sur place."],
+["Du temps libéré","Le chef d’établissement dégage deux heures sur le temps de service pour le distanciel."],
+["La direction s’engage","Le chef d’établissement ouvre la formation et demande des nouvelles."],
+["Un groupe qui se connaît","Les stagiaires ont déjà travaillé ensemble l’an dernier."],
+["Des ressources prêtes","De bonnes capsules vidéo et des fiches existent déjà sur le sujet."],
+["Un expert disponible","Un inspecteur ou un chercheur peut intervenir trente minutes en visio."],
+["Deux pairs ressources","Deux stagiaires pratiquent déjà ce que vous allez présenter. Ils acceptent de témoigner."],
+["Un projet commun en vue","La formation débouche sur un événement réel qui réunira les établissements."]]},
+{id:"COM",n:11,fam:"appui",nom:"Communauté à fédérer",q:"Quel groupe la formation doit-elle faire naître ou faire vivre ?",cartes:[
+["Ils ne se sont jamais vus","Aucun contact avant la formation. Le premier temps se fait à distance."],
+["Faire vivre le groupe après","Dans six mois, les échanges doivent continuer sans vous."],
+["Le groupe de messagerie existe déjà","Les stagiaires échangent sur leur téléphone. Ils n’iront pas sur le forum."],
+["Une discipline, dix établissements","La formation doit lancer un réseau disciplinaire de zone."],
+["Anciens et nouveaux","Ceux qui sont en poste depuis longtemps doivent accueillir les nouveaux arrivants."],
+["Chacun apporte une ressource","À la fin, chaque stagiaire a déposé un document que les autres peuvent réutiliser."],
+["Binômes entre établissements","Chaque stagiaire travaille avec un collègue d’un autre établissement."],
+["Le forum désert","Sur le parcours précédent, le forum a reçu trois messages. Tous venaient du formateur."]]},
+{id:"EVA",n:12,fam:"appui",neuf:true,nom:"Traces et évaluation",q:"Que doit-il rester de la formation, et comment le montrer ?",cartes:[
+["Un essai en classe","Entre deux temps, chaque stagiaire teste une séance avec ses élèves et en rapporte une trace."],
+["Avant, après","Il faut montrer la progression de chacun entre le début et la fin."],
+["Une production commune","Le groupe doit produire un document diffusé ensuite à tous les établissements."],
+["Un bilan à trois mois","Le commanditaire demande un retour sur les effets trois mois après la formation."],
+["Ni note ni jugement","Les stagiaires refusent d’être évalués. Il faut trouver une trace qu’ils acceptent."],
+["Un suivi individuel","Vous devez pouvoir dire, pour chaque stagiaire, ce qu’il a fait."],
+["Présentation à la direction","Les stagiaires présenteront leur travail à leur chef d’établissement."],
+["Cinq minutes pour le bilan","Le temps est compté. L’évaluation de fin doit tenir en cinq minutes."]]}
+];
+
+const KEY="cartes-contraintes-hybridation-v1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function fresh(){return {vierge:true,format:"a4",cats:DEF.map(c=>({id:c.id,n:c.n,fam:c.fam,neuf:!!c.neuf,nom:c.nom,q:c.q,cartes:c.cartes.map(([t,d])=>({t,d}))}))}}
+function valide(o){return o&&Array.isArray(o.cats)&&o.cats.every(c=>c&&FAM[c.fam]&&Array.isArray(c.cartes))}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(valide(o))return o}}catch(e){}return fresh()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} $("#sauv").value=JSON.stringify(S)}
+let S=load(), cur=0, razArme=false, undo=null;
+
+function front(c,i,edit){const k=c.cartes[i];
+  return `<article class="card f-${c.fam}"><div class="c-head"><span class="c-cat">${esc(c.nom)}</span><span class="c-num">${c.n}</span></div>`+
+  `<h3 class="c-t"${edit?` data-f="t" data-i="${i}"`:""}>${esc(k.t)}</h3><p class="c-d"${edit?` data-f="d" data-i="${i}"`:""}>${esc(k.d)}</p>`+
+  `<div class="c-foot"><span>${esc(c.id)} ${i+1}</span><span>${esc(FAM[c.fam].nom)}</span></div>`+
+  (edit?`<button class="del" type="button" data-del="${i}" title="Supprimer cette carte" aria-label="Supprimer la carte ${esc(k.t)}">×</button>`:"")+`</article>`}
+function vierge(c){return `<article class="card f-${c.fam}"><div class="c-head"><span class="c-cat">${esc(c.nom)}</span><span class="c-num">${c.n}</span></div><p class="c-v">Votre contrainte, tirée de votre expérience :</p><div class="lines"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="c-foot"><span>${esc(c.id)} +</span><span>${esc(FAM[c.fam].nom)}</span></div></article>`}
+function back(c){return `<article class="card back f-${c.fam}"><div class="b-in"><span class="b-num">${c.n}</span><span class="b-cat">${esc(c.nom)}</span><span class="b-fam">${esc(FAM[c.fam].nom)}</span><span class="b-jeu">Contraintes pour formations hybrides</span></div></article>`}
+
+function carte(c,k){return `<article class="card f-${c.fam}"><div class="c-head"><span class="c-cat">${esc(c.nom)}</span><span class="c-num">${c.n}</span></div><h3 class="c-t">${esc(k.t)}</h3><p class="c-d">${esc(k.d)}</p><div class="c-foot"><span>${esc(c.id)}</span><span>${esc(FAM[c.fam].nom)}</span></div></article>`}
+const estAlea=c=>c.id==="ALE";
+function ensureTir(){if(!S.tir||!Array.isArray(S.tir.eq))S.tir={n:4,cur:0,modes:{},eq:[]}; const T=S.tir;
+  T.n=Math.min(8,Math.max(1,+T.n||4)); if(!T.modes)T.modes={}; for(const f in FAM)if(T.modes[f]!=="choix")T.modes[f]="sort";
+  while(T.eq.length<T.n)T.eq.push({}); T.eq.length=T.n; if(!(T.cur>=0&&T.cur<T.n))T.cur=0; return T}
+function pioche(c,e){const T=S.tir, moi=T.eq[e][c.id]&&T.eq[e][c.id].t, pris=T.eq.filter((_,i)=>i!==e).map(m=>m[c.id]&&m[c.id].t);
+  let pool=c.cartes.filter(k=>k.t!==moi&&!pris.includes(k.t)); if(!pool.length)pool=c.cartes.filter(k=>k.t!==moi); if(!pool.length)pool=c.cartes; if(!pool.length)return;
+  const k=pool[Math.floor(Math.random()*pool.length)]; T.eq[e][c.id]={t:k.t,d:k.d}}
+function tirerTout(){const T=ensureTir(); S.cats.forEach(c=>{if(estAlea(c)||T.modes[c.fam]!=="sort"||!c.cartes.length)return;
+  const m=c.cartes.slice(); for(let i=m.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [m[i],m[j]]=[m[j],m[i]]}
+  T.eq.forEach((eq,i)=>{const k=m[i%m.length]; eq[c.id]={t:k.t,d:k.d}})})}
+function renderTirage(){const T=ensureTir(), e=T.cur, main=T.eq[e], tot=S.cats.filter(c=>!estAlea(c)).length;
+  $("#tir-n").value=String(T.n);
+  $("#tir-eq").innerHTML=T.eq.map((m,i)=>`<button type="button" role="tab" data-eq="${i}" aria-selected="${i===e}">Équipe ${i+1}<span class="nb">${S.cats.filter(c=>!estAlea(c)&&m[c.id]).length}/${tot}</span></button>`).join("");
+  let h="";
+  for(const f in FAM){const cats=S.cats.filter(c=>c.fam===f&&!estAlea(c)); if(!cats.length)continue; const sort=T.modes[f]==="sort";
+    h+=`<section class="tir-fam ${f}"><div class="tir-tete"><h2>${FAM[f].nom}</h2><span>${FAM[f].role}</span>`+
+      (sort?`<button type="button" class="btn" data-tirfam="${f}">Tirer ces ${cats.length} cartes pour l’équipe ${e+1}</button>`:"")+
+      `<span class="seg" role="group" aria-label="Mode pour ${FAM[f].nom}"><button type="button" data-fam="${f}" data-mode="sort" aria-pressed="${sort}">Tirage au sort</button><button type="button" data-fam="${f}" data-mode="choix" aria-pressed="${!sort}">Choix par l’équipe</button></span></div><div class="main">`;
+    cats.forEach(c=>{const k=main[c.id];
+      h+=`<div class="slot">`+(k?carte(c,k):`<div class="vide"><b>${c.n}. ${esc(c.nom)}</b><span>${sort?"Carte à tirer":"Carte à choisir"}</span></div>`);
+      if(sort)h+=`<button type="button" class="btn" data-tirer="${esc(c.id)}">${k?"Tirer une autre carte":"Tirer une carte"}</button>`;
+      else h+=`<select id="ch-${esc(c.id)}" data-choix="${esc(c.id)}" aria-label="Choisir la carte ${esc(c.nom)}"><option value="">Choisir une carte…</option>${c.cartes.map((x,i)=>`<option value="${i}"${k&&k.t===x.t?" selected":""}>${esc(x.t)}</option>`).join("")}</select>`;
+      h+=`</div>`});
+    h+=`</div></section>`}
+  const al=S.cats.find(estAlea);
+  if(al&&al.cartes.length){const k=main[al.id];
+    h+=`<section class="tir-fam defi"><div class="tir-tete"><h2>Aléa du meneur</h2><span>à révéler en cours de partie, vers la vingtième minute</span><button type="button" class="btn" data-tirer="${esc(al.id)}">${k?"Changer d’aléa":"Révéler l’aléa de l’équipe "+(e+1)}</button>${k?`<button type="button" class="btn" data-oter="${esc(al.id)}">Retirer l’aléa</button>`:""}</div>${k?`<div class="main"><div class="slot">${carte(al,k)}</div></div>`:""}</section>`}
+  $("#tir-main").innerHTML=h}
+
+function renderMenu(){let h="";
+  for(const f in FAM){h+=`<details open class="fam-${f}"><summary>${FAM[f].nom}<small>${FAM[f].role} · ${FAM[f].verso}</small></summary><div class="cats">`;
+    S.cats.forEach((c,ci)=>{if(c.fam===f)h+=`<button type="button" data-cat="${ci}"${ci===cur?' aria-current="true"':""}><span>${c.n}. ${esc(c.nom)}</span><span class="nb">${c.cartes.length}</span></button>`});
+    h+=`</div></details>`}
+  $("#menu").innerHTML=h}
+function renderBilan(){const n=S.cats.reduce((a,c)=>a+c.cartes.length,0), v=S.vierge?S.cats.length:0;
+  const feuilles=S.cats.reduce((a,c)=>a+Math.ceil((c.cartes.length+(S.vierge?1:0))/9),0);
+  $("#bilan").innerHTML=`<span><b>${S.cats.length}</b> catégories, dont <b>${S.cats.filter(c=>c.neuf).length}</b> ajoutées à la liste de départ</span><span><b>${n}</b> cartes rédigées</span><span><b>${v}</b> cartes vierges</span><span><b>${feuilles}</b> feuilles recto verso</span>`}
+function renderEditeur(){const c=S.cats[cur];
+  const d0=DEF.find(x=>x.id===c.id), abs=d0?d0.cartes.filter(([t])=>!c.cartes.some(k=>k.t===t)).length:0;
+  $("#editeur").innerHTML=(undo&&undo.ci===cur?`<p class="annul" role="status"><span>Carte supprimée : « ${esc(undo.k.t)} ».</span><button type="button" class="btn" id="annuler">Annuler la suppression</button></p>`:"")+
+  `<div class="cat-tete"><h2>${c.n}. ${esc(c.nom)}</h2><span class="puce ${c.fam}">${FAM[c.fam].nom}</span>${c.neuf?'<span class="puce">catégorie ajoutée</span>':""}${abs?`<button type="button" class="btn" id="remettre">Remettre les ${abs} cartes d’origine absentes</button>`:""}</div>`+
+  `<p class="note">${esc(c.q)} Cliquez dans un titre ou un texte pour le modifier. La croix supprime la carte.</p>`+
+  `<div class="paquet">${c.cartes.map((_,i)=>front(c,i,true)).join("")}<button type="button" class="plus" id="plus">+ Ajouter une carte</button></div>`;
+  document.querySelectorAll("#editeur [data-f]").forEach(e=>{try{e.contentEditable="plaintext-only"}catch(x){e.contentEditable="true"} if(e.contentEditable!=="plaintext-only")e.contentEditable="true"; e.spellcheck=true})}
+function renderPlanches(){let h="",p=0;
+  S.cats.forEach(c=>{const items=c.cartes.map((_,i)=>front(c,i,false)); if(S.vierge)items.push(vierge(c));
+    for(let a=0;a<items.length;a+=9){p++;
+      h+=`<div class="sheet-wrap"><h3>Feuille ${p} · ${esc(c.nom)} · recto</h3><div class="sheet">${items.slice(a,a+9).join("")}</div></div>`;
+      h+=`<div class="sheet-wrap"><h3>Feuille ${p} · ${esc(c.nom)} · verso</h3><div class="sheet">${back(c).repeat(9)}</div></div>`}});
+  $("#planches").innerHTML=h}
+function renderOptions(){$("#opt-vierge").checked=!!S.vierge; $("#opt-format").value=S.format==="a3"?"a3":"a4";
+  document.body.dataset.format=S.format==="a3"?"a3":"a4";
+  $("#page-css").textContent=`@page{size:${S.format==="a3"&&document.body.dataset.view!=="regles"?"A3":"A4"} portrait;margin:12mm 10mm}`}
+function renderAll(){if(cur>=S.cats.length)cur=0; renderMenu();renderBilan();renderEditeur();renderPlanches();renderOptions();renderTirage()}
+
+let cadre=false; try{cadre=window.self!==window.top}catch(e){cadre=true}
+function setView(v,fromHash){document.body.dataset.view=v;
+  document.querySelectorAll(".nav [data-view]").forEach(b=>{if(b.dataset.view===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  if(v==="planches")renderPlanches(); if(v==="tirage")renderTirage(); renderOptions();
+  if(!fromHash){try{history.replaceState(null,"","#"+v)}catch(e){location.hash=v}}}
+function route(){let h=(location.hash||"").slice(1); if(h==="planches-a3"){S.format="a3";h="planches"} if(!["cartes","tirage","planches","regles"].includes(h))h="cartes"; setView(h,true)}
+
+$("#note-impr").textContent=(cadre?"L’impression n’est pas possible depuis cette page intégrée : utilisez le fichier PDF, ou ouvrez le fichier index.html dans Safari puis faites Cmd + P. ":"")+
+  "Imprimez en recto verso, sans mise à l’échelle, puis découpez sur les traits du recto. Chaque feuille porte une seule catégorie : le verso est le même pour les neuf cartes, un léger décalage ne se voit pas.";
+if(cadre)$("#imprimer").hidden=true;
+
+document.addEventListener("click",e=>{const t=e.target.closest("button"); if(!t)return;
+  if(t.dataset.view){setView(t.dataset.view)}
+  else if(t.dataset.cat!==undefined){cur=+t.dataset.cat; if(document.body.dataset.view!=="cartes")setView("cartes"); renderMenu();renderEditeur()}
+  else if(t.dataset.del!==undefined){const i=+t.dataset.del, k=S.cats[cur].cartes.splice(i,1)[0]; undo={ci:cur,i,k}; save(); renderAll()}
+  else if(t.id==="annuler"){if(undo){S.cats[undo.ci].cartes.splice(undo.i,0,undo.k); undo=null; save(); renderAll()}}
+  else if(t.id==="remettre"){const c=S.cats[cur], d0=DEF.find(x=>x.id===c.id); if(d0)d0.cartes.forEach(([a,b])=>{if(!c.cartes.some(k=>k.t===a))c.cartes.push({t:a,d:b})}); undo=null; save(); renderAll()}
+  else if(t.dataset.eq!==undefined){ensureTir().cur=+t.dataset.eq; save(); renderTirage()}
+  else if(t.dataset.mode){ensureTir().modes[t.dataset.fam]=t.dataset.mode; save(); renderTirage()}
+  else if(t.dataset.tirer){const T=ensureTir(), c=S.cats.find(x=>x.id===t.dataset.tirer); if(c)pioche(c,T.cur); save(); renderTirage()}
+  else if(t.dataset.tirfam){const T=ensureTir(); S.cats.forEach(c=>{if(c.fam===t.dataset.tirfam&&!estAlea(c))pioche(c,T.cur)}); save(); renderTirage()}
+  else if(t.dataset.oter){delete ensureTir().eq[S.tir.cur][t.dataset.oter]; save(); renderTirage()}
+  else if(t.id==="tir-tout"){tirerTout(); save(); renderTirage()}
+  else if(t.id==="tir-vide"){const T=ensureTir(); T.eq=T.eq.map(()=>({})); save(); renderTirage()}
+  else if(t.id==="plus"){S.cats[cur].cartes.push({t:"Nouvelle contrainte",d:"Décrivez la situation en une ou deux phrases."}); save(); renderAll()}
+  else if(t.id==="imprimer"){renderPlanches(); try{window.print()}catch(x){}}
+  else if(t.id==="copier"){const ta=$("#sauv"); ta.select(); (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>{$("#msg").textContent="Sauvegarde copiée."}).catch(()=>{$("#msg").textContent="Texte sélectionné : faites Cmd + C."})}
+  else if(t.id==="charger"){try{const o=JSON.parse($("#sauv").value); if(!valide(o))throw 0; S=o; save(); renderAll(); $("#msg").textContent="Jeu chargé."}catch(x){$("#msg").textContent="Ce texte n’est pas une sauvegarde du jeu. Collez le texte complet, copié depuis ce même menu."}}
+  else if(t.id==="raz"){if(!razArme){razArme=true;t.textContent="Confirmer : effacer mes modifications"}else{razArme=false;t.textContent="Revenir au jeu d’origine";S=fresh();save();renderAll();$("#msg").textContent="Jeu d’origine rétabli."}}
+});
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.dataset&&t.dataset.f){S.cats[cur].cartes[+t.dataset.i][t.dataset.f]=t.textContent.replace(/\s+/g," ").trim(); save()}
+  else if(t.dataset&&t.dataset.choix){const T=ensureTir(), c=S.cats.find(x=>x.id===t.dataset.choix), k=c&&c.cartes[+t.value]; if(t.value===""||!k)delete T.eq[T.cur][t.dataset.choix]; else T.eq[T.cur][c.id]={t:k.t,d:k.d}; save(); renderTirage(); const n=document.getElementById("ch-"+t.dataset.choix); if(n)n.focus()}
+  else if(t.id==="tir-n"){ensureTir().n=+t.value; ensureTir(); save(); renderTirage()}
+  else if(t.id==="opt-vierge"){S.vierge=t.checked; save(); renderBilan(); renderPlanches()}
+  else if(t.id==="opt-format"){S.format=t.value; save(); renderOptions()}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.f){e.preventDefault(); e.target.blur()}});
+window.addEventListener("beforeprint",()=>{renderPlanches();renderOptions()});
+window.addEventListener("hashchange",route);
+renderAll(); $("#sauv").value=JSON.stringify(S); route();
+</script>
+</body>
+</html>
